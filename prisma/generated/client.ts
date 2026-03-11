@@ -45,7 +45,27 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
- * Model AnonymousMessage
+ * Model Session
  * 
  */
-export type AnonymousMessage = Prisma.AnonymousMessageModel
+export type Session = Prisma.SessionModel
+/**
+ * Model Account
+ * 
+ */
+export type Account = Prisma.AccountModel
+/**
+ * Model Verification
+ * 
+ */
+export type Verification = Prisma.VerificationModel
+/**
+ * Model Project
+ * 
+ */
+export type Project = Prisma.ProjectModel
+/**
+ * Model ProjectMember
+ * 
+ */
+export type ProjectMember = Prisma.ProjectMemberModel

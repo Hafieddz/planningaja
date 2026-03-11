@@ -1,31 +1,49 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UsersModule } from './modules/users/users.module';
-import { MessagesModule } from './modules/messages/messages.module';
 import { ConfigModule } from '@nestjs/config';
-import { APP_INTERCEPTOR } from '@nestjs/core';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { auth } from './lib/auth';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
+import { ExampleFilter } from './common/filters/example.filter';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { ProjectModule } from './modules/project/project.module';
+import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    AuthModule.forRoot({ auth }),
+    AuthModule.forRoot({
+      auth,
+    }),
     UsersModule,
-    MessagesModule,
     PrismaModule,
+    ProjectModule,
   ],
   controllers: [AppController],
   providers: [
     {
-      provide: APP_INTERCEPTOR,
-      useClass: ResponseInterceptor,
+      provide: APP_FILTER,
+      useClass: ExampleFilter,
     },
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: PrismaExceptionFilter,
+    },
+    {
+      provide: APP_PIPE,
+      useClass: ValidationPipe,
+    },
+ 
     AppService,
   ],
 })
