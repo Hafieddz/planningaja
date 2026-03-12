@@ -41,16 +41,16 @@ export class ProjectService {
     return createdProject;
   }
 
-  async joinProject(data: IJoinProject): Promise<ProjectMember> {
+  async joinProject(userId: string, projectId: string): Promise<ProjectMember> {
     // make sure project is exist first
-    const project = await this.projectRepository.projectById(data.projectId);
+    const project = await this.projectRepository.projectById(projectId);
 
     if (project === null) {
       throw new NotFoundException('Project is not exist');
     }
 
     // if project exist proceed
-    const join = await this.projectRepository.joinProject(data);
+    const join = await this.projectRepository.joinProject(userId, projectId);
 
     return join;
   }
@@ -80,7 +80,10 @@ export class ProjectService {
     return project;
   }
 
-  async leaveProject(userId: string, projectId: string) {
+  async leaveProject(
+    userId: string,
+    projectId: string,
+  ): Promise<ProjectMember> {
     const project = await this.projectRepository.projectById(projectId);
 
     if (project === null) {
@@ -109,7 +112,7 @@ export class ProjectService {
     updateProjectDto: UpdateProjectDto,
     projectId: string,
     userId: string,
-  ) {
+  ): Promise<Project> {
     const project = await this.projectRepository.projectById(projectId);
 
     if (project === null) {
@@ -147,7 +150,7 @@ export class ProjectService {
     return update;
   }
 
-  async deleteProject(projectId: string, userId: string) {
+  async deleteProject(projectId: string, userId: string): Promise<Project> {
     const isExist = await this.projectRepository.projectById(projectId);
 
     if (!isExist) {
@@ -170,8 +173,6 @@ export class ProjectService {
         'You have no access to delete this project',
       );
     }
-
-    console.log(isMember);
 
     const deleteProject = await this.projectRepository.deleteProject(projectId);
 

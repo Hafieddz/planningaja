@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  NotFoundException,
   Param,
   Post,
   Put,
@@ -52,12 +51,9 @@ export class ProjectController {
 
   @Post('/join/:id')
   async joinProject(@Param('id') id: string, @Session() session: UserSession) {
-    console.log(session);
+    const userId = session.user.id;
 
-    const join = await this.projectService.joinProject({
-      projectId: id,
-      userId: session.user.id,
-    });
+    const join = await this.projectService.joinProject(userId, id);
 
     return join;
   }

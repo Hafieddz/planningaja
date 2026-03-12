@@ -61,12 +61,12 @@ export class ProjectRepository {
     return createdProject;
   }
 
-  async joinProject(data: IJoinProject): Promise<ProjectMember> {
+  async joinProject(userId: string, projectId: string): Promise<ProjectMember> {
     const joinedProject = await this.prisma.projectMember.create({
       data: {
         role: 'MEMBER',
-        userId: data.userId,
-        projectId: data.projectId,
+        userId: userId,
+        projectId: projectId,
       },
     });
 
@@ -82,7 +82,10 @@ export class ProjectRepository {
     return project;
   }
 
-  async isProjectMember(userId: string, projectId: string) {
+  async isProjectMember(
+    userId: string,
+    projectId: string,
+  ): Promise<ProjectMember | null> {
     const project = await this.prisma.projectMember.findUnique({
       where: {
         userId_projectId: {
@@ -95,7 +98,10 @@ export class ProjectRepository {
     return project;
   }
 
-  async leaveProject(userId: string, projectId: string) {
+  async leaveProject(
+    userId: string,
+    projectId: string,
+  ): Promise<ProjectMember> {
     const leaveProject = await this.prisma.projectMember.delete({
       where: {
         userId_projectId: {
@@ -108,7 +114,10 @@ export class ProjectRepository {
     return leaveProject;
   }
 
-  async updateProject(updateProjectDto: UpdateProjectDto, projectId: string) {
+  async updateProject(
+    updateProjectDto: UpdateProjectDto,
+    projectId: string,
+  ): Promise<Project> {
     const update = await this.prisma.project.update({
       data: {
         ...updateProjectDto,
@@ -127,7 +136,7 @@ export class ProjectRepository {
     });
   }
 
-  async deleteProject(projectId: string) {
+  async deleteProject(projectId: string): Promise<Project> {
     const deleteProject = await this.prisma.project.delete({
       where: {
         id: projectId,
