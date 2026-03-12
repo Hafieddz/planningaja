@@ -117,11 +117,23 @@ export class ProjectRepository {
         id: projectId,
       },
     });
+
+    return update;
   }
 
   async testingDynamicFiltering() {
     const testing = await this.prisma.project.findMany({
       orderBy: {},
     });
+  }
+
+  async deleteProject(projectId: string) {
+    const deleteProject = await this.prisma.project.delete({
+      where: {
+        id: projectId,
+      },
+    });
+
+    return deleteProject;
   }
 }

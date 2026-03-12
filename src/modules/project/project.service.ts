@@ -135,10 +135,46 @@ export class ProjectService {
       );
     }
 
-    return 'OK';
-    // const update = await this.projectRepository.updateProject(
-    //   updateProjectDto,
-    //   projectId,
-    // );
+    console.log(updateProjectDto);
+
+    const update = await this.projectRepository.updateProject(
+      updateProjectDto,
+      projectId,
+    );
+
+    console.log(update);
+
+    return update;
+  }
+
+  async deleteProject(projectId: string, userId: string) {
+    const isExist = await this.projectRepository.projectById(projectId);
+
+    if (!isExist) {
+      throw new NotFoundException('Project is not exist');
+    }
+
+    const isMember = await this.projectRepository.isProjectMember(
+      userId,
+      projectId,
+    );
+
+    if (!isMember) {
+      throw new UnauthorizedException(
+        'Project is not exist / You are not the part of the project',
+      );
+    }
+
+    if (isMember.role !== 'OWNER') {
+      throw new UnauthorizedException(
+        'You have no access to delete this project',
+      );
+    }
+
+    console.log(isMember);
+
+    const deleteProject = await this.projectRepository.deleteProject(projectId);
+
+    return deleteProject;
   }
 }

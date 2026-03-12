@@ -90,12 +90,28 @@ export class ProjectController {
   ) {
     const userId = session.user.id;
 
+    // console.log(session);
+
     const updateProject = await this.projectService.updateProject(
       updateProjectDto,
       id,
       userId,
     );
 
+    console.log(updateProject);
+
     return updateProject;
+  }
+
+  @Delete('/:id')
+  async deleteProject(
+    @Param('id') id: string,
+    @Session() session: UserSession,
+  ) {
+    const userId = session.user.id;
+
+    const deleteProject = await this.projectService.deleteProject(id, userId);
+
+    return deleteProject;
   }
 }
