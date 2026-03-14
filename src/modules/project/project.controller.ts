@@ -16,6 +16,9 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { CreateProjectDto } from './dtos/CreateProject.dto';
 import { UpdateProjectDto } from './dtos/UpdateProject.dto';
 import { GetProjecsQueryDto } from './dtos/GetProjectsQuery.dto';
+import { InviteMemberDto } from './dtos/InviteMember.dto';
+import { UpdateRoleDto } from './dtos/UpdateRole.dto';
+import { ProjectMember } from 'prisma/generated/browser';
 
 @UseInterceptors(ResponseInterceptor)
 @Controller('project')
@@ -86,15 +89,11 @@ export class ProjectController {
   ) {
     const userId = session.user.id;
 
-    // console.log(session);
-
     const updateProject = await this.projectService.updateProject(
       updateProjectDto,
       id,
       userId,
     );
-
-    console.log(updateProject);
 
     return updateProject;
   }
@@ -109,5 +108,73 @@ export class ProjectController {
     const deleteProject = await this.projectService.deleteProject(id, userId);
 
     return deleteProject;
+  }
+
+  // -----------------------------
+  // HANDLE PROJECT MEMBER SECTION
+  // -----------------------------
+
+  @Post('/invite/:id')
+  async inviteMember(
+    @Param('id') id: string,
+    @Session() session: UserSession,
+    @Body() inviteMemberDto: InviteMemberDto,
+  ) {
+    const userId = session.user.id;
+
+    const invite = await this.projectService.inviteMember({
+      ...inviteMemberDto,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      invitedBy: userId,
+      projectId: id,
+      userId: inviteMemberDto.userId,
+    });
+
+    return invite;
+  }
+
+  @Get('/:id/members')
+  async projectMember(
+    @Param('id') id: string,
+    @Session() session: UserSession,
+  ) {
+    const userId = session.user.id;
+
+    const members = await this.projectService.getMembers(userId, id);
+
+    return members;
+  }
+
+  @Put('/:id/member/role')
+  async updateRole(
+    @Param('id') id: string,
+    @Session() session: UserSession,
+    @Body() updateRoleDto: UpdateRoleDto,
+  ): Promise<ProjectMember> {
+    const userId = session.user.id;
+
+    const updateRole = await this.projectService.updateRole(userId, {
+      ...updateRoleDto,
+      projectId: id,
+    });
+
+    return updateRole;
+  }
+
+  @Delete('/:id/member/:userId')
+  async removeMember(
+    @Param('id') id: string,
+    @Param('userId') removedUserId: string,
+    @Session() session: UserSession,
+  ): Promise<ProjectMember> {
+    const userId = session.user.id;
+
+    const removeMember = await this.projectService.removeMember(
+      id,
+      userId,
+      removedUserId,
+    );
+
+    return removeMember;
   }
 }

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   CallHandler,
   ExecutionContext,
   Injectable,
@@ -34,6 +35,10 @@ export class ResponseInterceptor<T> implements NestInterceptor<
 
     return next.handle().pipe(
       map((val): ClientResponse<T> => {
+        if (!val) {
+          throw new BadRequestException('Controller return undefined value');
+        }
+
         let message: string =
           this.generateMessage.generateResponseMessage(method);
 

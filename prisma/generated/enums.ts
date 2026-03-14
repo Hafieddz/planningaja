@@ -17,3 +17,13 @@ export const ProjectRole = {
 } as const
 
 export type ProjectRole = (typeof ProjectRole)[keyof typeof ProjectRole]
+
+
+export const InvitationStatus = {
+  ACCEPTED: 'ACCEPTED',
+  DECLINED: 'DECLINED',
+  PENDING: 'PENDING',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type InvitationStatus = (typeof InvitationStatus)[keyof typeof InvitationStatus]

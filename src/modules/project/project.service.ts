@@ -1,19 +1,17 @@
 import {
+  BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ProjectRepository } from './project.repository';
-import { IUserProject } from './types/UserProject.type';
-import { Project, ProjectMember } from 'prisma/generated/client';
-import { ICreateProject } from './types/CreateProject.type';
-import { IJoinProject } from './types/JoinProject.type';
-import {
-  CreateProjectDto,
-  CreateProjectPayload,
-} from './dtos/CreateProject.dto';
+import { Project, ProjectMember, ProjectRole } from 'prisma/generated/client';
+import { CreateProjectPayload } from './dtos/CreateProject.dto';
 import { UpdateProjectDto } from './dtos/UpdateProject.dto';
 import { GetProjecsQueryDto } from './dtos/GetProjectsQuery.dto';
+import { InviteMemberData } from './dtos/InviteMember.dto';
+import { UpdateRoleData, UpdateRoleDto } from './dtos/UpdateRole.dto';
 
 /**
 NOTE : 
@@ -177,5 +175,169 @@ export class ProjectService {
     const deleteProject = await this.projectRepository.deleteProject(projectId);
 
     return deleteProject;
+  }
+
+  // -----------------------------
+  // HANDLE PROJECT MEMBER SECTION
+  // -----------------------------
+
+  async inviteMember(inviteMemberData: InviteMemberData) {
+    if (inviteMemberData.userId === inviteMemberData.invitedBy) {
+      throw new BadRequestException('You cannot invite yourself.');
+    }
+
+    const project = await this.projectRepository.projectById(
+      inviteMemberData.projectId,
+    );
+
+    if (!project) {
+      throw new NotFoundException('Project is not exist');
+    }
+
+    const isMember = await this.projectRepository.isProjectMember(
+      inviteMemberData.invitedBy,
+      inviteMemberData.projectId,
+    );
+
+    if (!isMember) {
+      throw new UnauthorizedException(
+        'Project is not exist / You are not the part of the project',
+      );
+    }
+
+    if (!['OWNER', 'ADMIN'].includes(isMember.role)) {
+      throw new UnauthorizedException(
+        'You have no access to delete this project',
+      );
+    }
+
+    const invite = await this.projectRepository.inviteMember(inviteMemberData);
+
+    return invite;
+  }
+
+  async getMembers(userId: string, projectId: string) {
+    const project = await this.projectRepository.projectById(projectId);
+
+    if (!project) {
+      throw new NotFoundException('Project is not exist');
+    }
+
+    const isMember = await this.projectRepository.isProjectMember(
+      userId,
+      projectId,
+    );
+
+    if (!isMember) {
+      throw new UnauthorizedException(
+        'Project is not exist / You are not the part of the project',
+      );
+    }
+
+    const projectMember = await this.projectRepository.getMembers(projectId);
+
+    return projectMember;
+  }
+
+  async updateRole(
+    userId: string,
+    updateRoleData: UpdateRoleData,
+  ): Promise<ProjectMember> {
+    const project = await this.projectRepository.projectById(
+      updateRoleData.projectId,
+    );
+
+    if (!project) {
+      throw new NotFoundException('Project is not exist');
+    }
+
+    // Check the user role
+    const isMember = await this.projectRepository.isProjectMember(
+      userId,
+      updateRoleData.projectId,
+    );
+
+    if (!isMember) {
+      throw new UnauthorizedException(
+        'Project is not exist / You are not the part of the project',
+      );
+    }
+
+    if (!['OWNER', 'ADMIN'].includes(isMember.role)) {
+      throw new UnauthorizedException(
+        'You have no access to modify this project',
+      );
+    }
+
+    // Check target role
+    const isTargetMember = await this.projectRepository.isProjectMember(
+      updateRoleData.userId,
+      updateRoleData.projectId,
+    );
+
+    if (!isTargetMember) {
+      throw new BadRequestException('User is not the part of this project');
+    }
+
+    if (isTargetMember.role === 'OWNER') {
+      throw new ForbiddenException('Cannot update OWNER role');
+    }
+
+    if (updateRoleData.role === 'OWNER') {
+      throw new ForbiddenException('Cannot update role to OWNER');
+    }
+
+    const update = await this.projectRepository.updateRole(updateRoleData);
+
+    return update;
+  }
+
+  async removeMember(
+    projectId: string,
+    userId: string,
+    removedUserId: string,
+  ): Promise<ProjectMember> {
+    const project = await this.projectRepository.projectById(projectId);
+
+    if (!project) {
+      throw new NotFoundException('Project is not exist');
+    }
+
+    const isMember = await this.projectRepository.isProjectMember(
+      userId,
+      projectId,
+    );
+
+    if (!isMember) {
+      throw new UnauthorizedException(
+        'Project is not exist / You are not the part of this project',
+      );
+    }
+
+    if (!['ADMIN', 'OWNER'].includes(isMember.role)) {
+      throw new UnauthorizedException(
+        'You have no access to remove someone from this project',
+      );
+    }
+
+    const checkTarget = await this.projectRepository.isProjectMember(
+      removedUserId,
+      projectId,
+    );
+
+    if (!checkTarget) {
+      throw new BadRequestException('User is not the part of this project');
+    }
+
+    if (checkTarget.role === 'OWNER') {
+      throw new ForbiddenException('Cannot remove OWNER');
+    }
+
+    const removeUser = await this.projectRepository.leaveProject(
+      removedUserId,
+      projectId,
+    );
+
+    return removeUser;
   }
 }

@@ -1,5 +1,3 @@
-// this will handle all prisma error
-
 import {
   ArgumentsHost,
   Catch,
@@ -25,6 +23,12 @@ export class PrismaExceptionFilter implements ExceptionFilter {
       message =
         'Cannot proceed your request. Reason : User already have this data.';
       statusCode = HttpStatus.CONFLICT;
+
+      if (exception.meta?.modelName === 'ProjectInvitation') {
+        message =
+          'Cannot proceed your request. Reason : User already got invited.';
+        statusCode = HttpStatus.BAD_REQUEST;
+      }
     }
 
     response.status(statusCode).json({
